@@ -1,0 +1,222 @@
+import fs from 'node:fs'
+import path from 'node:path'
+import process from 'node:process'
+import Uni from '@uni-helper/plugin-uni'
+import { isMpWeixin } from '@uni-helper/uni-env'
+import UniComponents from '@uni-helper/vite-plugin-uni-components'
+// @see https://uni-helper.js.org/vite-plugin-uni-layouts
+import UniLayouts from '@uni-helper/vite-plugin-uni-layouts'
+// @see https://github.com/uni-helper/vite-plugin-uni-manifest
+import UniManifest from '@uni-helper/vite-plugin-uni-manifest'
+// @see https://uni-helper.js.org/vite-plugin-uni-pages
+import UniPages from '@uni-helper/vite-plugin-uni-pages'
+// @see https://github.com/uni-helper/vite-plugin-uni-platform
+// 需要与 @uni-helper/vite-plugin-uni-pages 插件一起使用
+import UniPlatform from '@uni-helper/vite-plugin-uni-platform'
+
+// https://github.com/uni-ku/root
+import UniKuRoot from '@uni-ku/root'
+import UnoCSS from 'unocss/vite'
+import AutoImport from 'unplugin-auto-import/vite'
+import { defineConfig, loadEnv } from 'vite'
+import vitePluginEruda from './scripts/vite-plugin-eruda'
+
+function stripBrokenWechatPreloadAssetsPlugin(enabled: boolean) {
+  return {
+    name: 'strip-broken-wechat-preload-assets',
+    generateBundle(_options, bundle) {
+      if (!enabled) {
+        return
+      }
+      for (const item of Object.values(bundle)) {
+        if (item.type !== 'chunk' || !item.code.includes('shadow-grey.png')) {
+          continue
+        }
+        item.code = item.code.replace(
+          'if(N(wx.preloadAssets)){const e="https";setTimeout(()=>{wx.preloadAssets({data:[{type:"image",src:e+"/554578565530465155413d3d/img/shadow-grey.png"}]})},3e3)}',
+          '',
+        )
+      }
+    },
+  }
+}
+
+function patchWechatProjectPrivateConfigPlugin(enabled: boolean) {
+  return {
+    name: 'patch-wechat-project-private-config',
+    closeBundle() {
+      if (!enabled) {
+        return
+      }
+      const file = path.resolve(process.cwd(), 'dist/build/mp-weixin/project.private.config.json')
+      if (!fs.existsSync(file)) {
+        return
+      }
+      const config = JSON.parse(fs.readFileSync(file, 'utf-8'))
+      config.setting = {
+        ...config.setting,
+        ignoreDevUnusedFiles: false,
+      }
+      fs.writeFileSync(file, `${JSON.stringify(config, null, 2)}\n`)
+    },
+  }
+}
+
+function stripUnusedManifestPlatformsPlugin() {
+  const unusedPlatforms = ['app-harmony', 'mp-harmony', 'quickapp', 'mp-alipay', 'mp-baidu', 'mp-toutiao']
+  return {
+    name: 'strip-unused-manifest-platforms',
+    closeBundle() {
+      const file = path.resolve(process.cwd(), 'src/manifest.json')
+      if (!fs.existsSync(file)) {
+        return
+      }
+      const manifest = JSON.parse(fs.readFileSync(file, 'utf-8'))
+      for (const key of unusedPlatforms) {
+        delete manifest[key]
+      }
+      fs.writeFileSync(file, `${JSON.stringify(manifest, null, 2)}\n`)
+    },
+  }
+}
+
+// https://vitejs.dev/config/
+export default defineConfig(({ command, mode }) => {
+  // @see https://unocss.dev/
+  // const UnoCSS = (await import('unocss/vite')).default
+  // console.log(mode === process.env.NODE_ENV) // true
+
+  // mode: 区分生产环境还是开发环境
+  console.log('command, mode -> ', command, mode)
+  // pnpm dev:h5 时得到 => serve development
+  // pnpm build:h5 时得到 => build production
+  // pnpm dev:mp-weixin 时得到 => build development (注意区别，command为build)
+  // pnpm build:mp-weixin 时得到 => build production
+  // pnpm dev:app 时得到 => build development (注意区别，command为build)
+  // pnpm build:app 时得到 => build production
+  // dev 和 build 命令可以分别使用 .env.development 和 .env.production 的环境变量
+  // 非 H5 端 dev 也是 build command，最终加载哪个 env 文件以实际 mode 为准。
+
+  const { UNI_PLATFORM } = process.env
+  console.log('UNI_PLATFORM -> ', UNI_PLATFORM) // 得到 mp-weixin, h5, app 等
+
+  const envDir = path.resolve(process.cwd(), 'env')
+  const env = loadEnv(mode, envDir)
+  const {
+    VITE_APP_PORT,
+    VITE_SERVER_BASEURL,
+    VITE_APP_TITLE,
+    VITE_DELETE_CONSOLE,
+    VITE_APP_PUBLIC_BASE,
+    VITE_APP_PROXY_ENABLE,
+    VITE_APP_PROXY_PREFIX,
+  } = env
+  console.log('环境变量 env -> ', env)
+
+  return defineConfig({
+    envDir: './env', // 自定义env目录
+    base: VITE_APP_PUBLIC_BASE,
+    plugins: [
+      // UniXXX 需要在 Uni 之前引入
+      UniLayouts(),
+      UniPlatform(),
+      UniManifest(),
+      UniComponents({
+        extensions: ['vue'],
+        deep: true, // 是否递归扫描子目录，
+        directoryAsNamespace: false, // 是否把目录名作为命名空间前缀，true 时组件名为 目录名+组件名，
+        dts: 'src/types/components.d.ts', // 自动生成的组件类型声明文件路径（用于 TypeScript 支持）
+      }),
+      UniPages({
+        exclude: ['**/components/**/**.*', '**/sections/**/**.*'],
+        dts: 'src/types/uni-pages.d.ts',
+      }),
+      // 若存在改变 pages.json 的插件，请将 UniKuRoot 放置其后
+      UniKuRoot({
+        excludePages: ['**/components/**/**.*', '**/sections/**/**.*'],
+      }),
+      Uni(),
+      {
+        // 临时解决 dcloudio 官方的 @dcloudio/uni-mp-compiler 出现的编译 BUG
+        // 参考 github issue: https://github.com/dcloudio/uni-app/issues/4952
+        // 自定义插件禁用 vite:vue 插件的 devToolsEnabled，强制编译 vue 模板时 inline 为 true
+        name: 'fix-vite-plugin-vue',
+        configResolved(config) {
+          const plugin = config.plugins.find(p => p.name === 'vite:vue')
+          if (plugin && plugin.api && plugin.api.options) {
+            plugin.api.options.devToolsEnabled = false
+          }
+        },
+      },
+      UnoCSS(),
+      AutoImport({
+        imports: ['vue', 'uni-app'],
+        dts: 'src/types/auto-import.d.ts',
+        vueTemplate: true, // default false
+      }),
+      // h5环境增加 BUILD_TIME 和 BUILD_BRANCH
+      UNI_PLATFORM === 'h5' && {
+        name: 'html-transform',
+        transformIndexHtml(html) {
+          return html
+            .replace('%BUILD_TIME%', new Date().toLocaleString('zh-CN', { hour12: false }))
+            .replace('%VITE_APP_TITLE%', VITE_APP_TITLE)
+        },
+      },
+      vitePluginEruda({
+        open: UNI_PLATFORM === 'h5' && mode === 'development',
+      }),
+      stripBrokenWechatPreloadAssetsPlugin(UNI_PLATFORM === 'mp-weixin'),
+      patchWechatProjectPrivateConfigPlugin(UNI_PLATFORM === 'mp-weixin'),
+      stripUnusedManifestPlatformsPlugin(),
+    ],
+    define: {
+      __VITE_APP_PROXY__: JSON.stringify(VITE_APP_PROXY_ENABLE),
+    },
+    css: {
+      postcss: {
+        plugins: [
+          // autoprefixer({
+          //   // 指定目标浏览器
+          //   overrideBrowserslist: ['> 1%', 'last 2 versions'],
+          // }),
+        ],
+      },
+    },
+
+    resolve: {
+      alias: {
+        '@': path.join(process.cwd(), './src'),
+        '@img': path.join(process.cwd(), './src/static/images'),
+      },
+    },
+    server: {
+      host: '0.0.0.0',
+      hmr: true,
+      port: Number.parseInt(VITE_APP_PORT, 10),
+      // 仅 H5 端生效，其他端不生效（其他端走build，不走devServer)
+      proxy: JSON.parse(VITE_APP_PROXY_ENABLE)
+        ? {
+            [VITE_APP_PROXY_PREFIX]: {
+              target: VITE_SERVER_BASEURL,
+              changeOrigin: true,
+              // 后端有/api前缀则不做处理，没有则需要去掉
+              rewrite: path =>
+                path.replace(new RegExp(`^${VITE_APP_PROXY_PREFIX}`), ''),
+            },
+          }
+        : undefined,
+    },
+    esbuild: {
+      drop: VITE_DELETE_CONSOLE === 'true' ? ['console', 'debugger'] : [],
+    },
+    build: {
+      sourcemap: false,
+      // 方便非h5端调试
+      // sourcemap: VITE_SHOW_SOURCEMAP === 'true', // 默认是false
+      target: 'es6',
+      // 开发环境不用压缩
+      minify: mode === 'development' ? false : 'esbuild',
+    },
+  })
+})
