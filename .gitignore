@@ -13,7 +13,6 @@ dist
 *.local
 
 # Local environment and upload credentials
-env/.env
 env/.env.*.local
 private.*.key
 *.pem
