@@ -72,10 +72,16 @@ function stripUnusedManifestPlatformsPlugin() {
         return
       }
       const manifest = JSON.parse(fs.readFileSync(file, 'utf-8'))
+      let changed = false
       for (const key of unusedPlatforms) {
-        delete manifest[key]
+        if (key in manifest) {
+          delete manifest[key]
+          changed = true
+        }
       }
-      fs.writeFileSync(file, `${JSON.stringify(manifest, null, 2)}\n`)
+      if (changed) {
+        fs.writeFileSync(file, `${JSON.stringify(manifest, null, 2)}\n`)
+      }
     },
   }
 }

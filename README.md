@@ -14,6 +14,8 @@ pnpm typecheck
 pnpm lint
 ```
 
+`src/manifest.json` 和 `src/pages.json` 由配置文件生成，不提交到仓库。首次运行请在项目根目录执行上述 `pnpm dev:mp` 命令；微信开发者工具打开生成的 `dist/dev/mp-weixin` 目录。不要直接将未生成文件的源码目录作为小程序项目导入。
+
 ## 当前范围
 
 - 登录、验证码、退出登录
