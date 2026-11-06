@@ -3,7 +3,7 @@ import { listDefinitions } from '@/api/workflow/definition';
 import { cancelProcessApply, pageByCurrent, type FlowInstanceVO } from '@/api/workflow/instance';
 import { delLeave, listLeave, type LeaveVO } from '@/api/workflow/leave';
 import { usePagingList } from '@/composables/usePagingList';
-import { LEGACY_LEAVE_FLOW_OPTIONS } from '@/constants/workflow';
+import { businessStatusText, LEGACY_LEAVE_FLOW_OPTIONS } from '@/constants/workflow';
 import { parseLocalDate } from '@/utils/date';
 import { hasPermi } from '@/utils/permission';
 import { confirmAction, toast } from '@/utils/ui';
@@ -28,17 +28,6 @@ const leaveFilter = reactive({
 const processFilter = reactive({
   flowStatus: ''
 });
-
-const statusText: Record<string, string> = {
-  cancel: '已撤销',
-  draft: '草稿',
-  waiting: '待审核',
-  finish: '已完成',
-  invalid: '已作废',
-  back: '已退回',
-  termination: '已终止',
-  restart: '重启'
-};
 
 const statusOptions = [
   { value: '', label: '全部状态' },
@@ -73,6 +62,11 @@ const canRemoveLeave = computed(() => hasPermi('workflow:leave:remove'));
 const canListInstances = computed(() => hasPermi('workflow:instance:currentList'));
 const canQueryInstance = computed(() => hasPermi('workflow:instance:query'));
 const canCancelInstance = computed(() => hasPermi('workflow:instance:cancel'));
+
+function canModifyLeave(item: LeaveVO) {
+  return ['draft', 'cancel', 'back'].includes(String(item.status));
+}
+
 const leavePager = usePagingList<LeaveVO, ReturnType<typeof buildLeaveQuery>>({
   pageSize,
   buildQuery: buildLeaveQuery,
@@ -82,10 +76,6 @@ const leaves = leavePager.rows;
 const leaveTotal = leavePager.total;
 const loadingMore = leavePager.loading;
 const leaveHasMore = leavePager.hasMore;
-
-function displayStatus(value?: string) {
-  return value ? statusText[value] || value : '-';
-}
 
 function displayLeaveType(value?: string | number) {
   return leaveTypeOptions.find(item => item.value === String(value))?.label || '-';
@@ -296,7 +286,7 @@ async function cancelApply(item: FlowInstanceVO) {
 }
 
 async function deleteLeave(item: LeaveVO) {
-  if (!item.id || !canRemoveLeave.value) {
+  if (!item.id || !canRemoveLeave.value || !canModifyLeave(item)) {
     return;
   }
   const confirmed = await confirmAction('确认删除', `确认删除请假单“${item.applyCode || item.id}”？`);
@@ -370,12 +360,12 @@ onReachBottom(loadMore);
         <view v-for="item in leaves" :key="item.id" class="leave-card" @tap="openLeaveForm(item.id)">
           <view class="leave-top">
             <view class="leave-title">{{ displayLeaveType(item.leaveType) }}</view>
-            <app-status-tag :text="displayStatus(item.status)" />
+            <app-status-tag :text="businessStatusText(item.status)" />
           </view>
           <view class="leave-code">{{ item.applyCode || item.id || '-' }}</view>
           <view class="leave-meta">{{ item.startDate || '-' }} 至 {{ item.endDate || '-' }}</view>
           <view class="leave-meta">{{ item.leaveDays || 0 }} 天 · {{ item.remark || '-' }}</view>
-          <view v-if="canEditLeave || canRemoveLeave" class="card-actions">
+          <view v-if="canModifyLeave(item) && (canEditLeave || canRemoveLeave)" class="card-actions">
             <button v-if="canEditLeave" class="mini secondary" @tap.stop="openLeaveForm(item.id)">编辑</button>
             <button
               v-if="canRemoveLeave"
@@ -416,7 +406,7 @@ onReachBottom(loadMore);
         <view v-for="item in processRecords" :key="item.id" class="leave-card" @tap="openProcess(item)">
           <view class="leave-top">
             <view class="leave-title">{{ item.businessTitle || item.flowName || '请假流程' }}</view>
-            <app-status-tag :text="item.flowStatusName || displayStatus(item.flowStatus)" />
+            <app-status-tag :text="businessStatusText(item.flowStatus, item.flowStatusName)" />
           </view>
           <view class="leave-meta">{{ item.businessCode || item.flowCode || '-' }}</view>
           <view class="leave-meta">{{ item.createTime || '-' }}</view>

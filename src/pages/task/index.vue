@@ -2,7 +2,7 @@
 import { listDefinitions } from '@/api/workflow/definition';
 import { pageByTaskCopy, pageByTaskFinish, pageByTaskWait, type FlowTaskVO } from '@/api/workflow/task';
 import { usePagingList } from '@/composables/usePagingList';
-import { LEGACY_LEAVE_FLOW_OPTIONS } from '@/constants/workflow';
+import { businessStatusText, LEGACY_LEAVE_FLOW_OPTIONS } from '@/constants/workflow';
 import { hasPermi } from '@/utils/permission';
 import { appendQuery } from '@/utils/url';
 import { syncTaskTabbarBadge } from '@/utils/workflow-badge';
@@ -90,7 +90,7 @@ function openTask(item: FlowTaskVO) {
       formPath: item.formPath,
       nodeName: item.nodeName,
       createByName: item.createByName || item.approverName,
-      flowStatusName: item.flowStatusName || item.flowStatus
+      flowStatusName: businessStatusText(item.flowStatus, item.flowStatusName)
     })
   });
 }
@@ -196,7 +196,7 @@ onPullDownRefresh(async () => {
       <view class="task-top">
         <view class="task-title">{{ item.businessTitle || item.flowName || '流程任务' }}</view>
         <app-status-tag
-          :text="item.flowStatusName || item.flowStatus || (activeTab === 'wait' ? '待处理' : '已记录')"
+          :text="businessStatusText(item.flowStatus, item.flowStatusName, activeTab === 'wait' ? '待处理' : '已记录')"
         />
       </view>
       <view class="task-meta">

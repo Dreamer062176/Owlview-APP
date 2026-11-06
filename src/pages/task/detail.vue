@@ -13,7 +13,7 @@ import {
   type FlowTaskVO
 } from '@/api/workflow/task';
 import WorkflowProgress from '@/components/workflow-progress/workflow-progress.vue';
-import { LEAVE_TYPE_TEXT } from '@/constants/workflow';
+import { businessStatusText, LEAVE_TYPE_TEXT } from '@/constants/workflow';
 import { pickFiles, previewOssFile, type OssUploadVO, uploadOssFile } from '@/utils/oss-file';
 import { hasPermi } from '@/utils/permission';
 import { requestData } from '@/utils/request-data';
@@ -622,7 +622,7 @@ onLoad(query => {
       </view>
       <view class="row">
         <text>流程状态</text>
-        <text>{{ task.flowStatusName || task.flowStatus || '-' }}</text>
+        <text>{{ businessStatusText(task.flowStatus, task.flowStatusName) }}</text>
       </view>
     </view>
     <view v-else-if="!loading" class="empty">任务不存在或已处理</view>

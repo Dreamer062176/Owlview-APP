@@ -18,3 +18,18 @@ export const LEAVE_TYPE_TEXT = LEAVE_TYPE_OPTIONS.reduce<Record<string, string>>
   map[item.value] = item.label;
   return map;
 }, {});
+
+export const BUSINESS_STATUS_TEXT: Record<string, string> = {
+  cancel: '已撤销',
+  draft: '草稿',
+  waiting: '待审核',
+  finish: '已完成',
+  invalid: '已作废',
+  back: '已退回',
+  termination: '已终止',
+  restart: '重启'
+};
+
+export function businessStatusText(status?: string, statusName?: string, fallback = '-') {
+  return (status && BUSINESS_STATUS_TEXT[status]) || statusName || status || fallback;
+}

@@ -3,7 +3,7 @@ import { cancelProcessApply, flowHisTaskList, getInstanceInfo, type FlowInstance
 import { getLeave, type LeaveVO } from '@/api/workflow/leave';
 import { urgeTask, type FlowTaskVO } from '@/api/workflow/task';
 import WorkflowProgress from '@/components/workflow-progress/workflow-progress.vue';
-import { LEAVE_TYPE_TEXT } from '@/constants/workflow';
+import { businessStatusText, LEAVE_TYPE_TEXT } from '@/constants/workflow';
 import { hasPermi } from '@/utils/permission';
 import { confirmAction, successToast, toast } from '@/utils/ui';
 import { safeDecodeURIComponent } from '@/utils/url';
@@ -24,17 +24,6 @@ const urging = ref(false);
 const urgeVisible = ref(false);
 const urgeMessage = ref('');
 const urgeMessageTypes = ref<string[]>(['1']);
-
-const statusText: Record<string, string> = {
-  cancel: '已撤销',
-  draft: '草稿',
-  waiting: '待审核',
-  finish: '已完成',
-  invalid: '已作废',
-  back: '已退回',
-  termination: '已终止',
-  restart: '重启'
-};
 
 const canCancel = computed(() =>
   Boolean(businessId.value && instance.value?.flowStatus === 'waiting' && hasPermi('workflow:instance:cancel'))
@@ -70,10 +59,6 @@ const isLeaveFlow = computed(() => {
   const flowName = String(instance.value?.flowName || '');
   return flowCode.includes('leave') || flowName.includes('请假');
 });
-
-function displayStatus(value?: string) {
-  return value ? statusText[value] || value : '-';
-}
 
 async function loadDetail() {
   if (!businessId.value && !instanceId.value) {
@@ -211,7 +196,7 @@ onLoad(query => {
       </view>
       <view class="row">
         <text>当前状态</text>
-        <text>{{ instance.flowStatusName || displayStatus(instance.flowStatus) }}</text>
+        <text>{{ businessStatusText(instance.flowStatus, instance.flowStatusName) }}</text>
       </view>
       <view class="row">
         <text>发起时间</text>
