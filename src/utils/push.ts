@@ -51,7 +51,13 @@ function buildHttpUrl(path: string) {
 }
 
 function buildWsUrl(path: string) {
-  return buildHttpUrl(path).replace(/^https?:\/\//i, value =>
+  let url = buildHttpUrl(path);
+  // #ifdef H5
+  if (url.startsWith('/')) {
+    url = new URL(url, location.origin).href;
+  }
+  // #endif
+  return url.replace(/^https?:\/\//i, value =>
     value.toLowerCase() === 'https://' ? 'wss://' : 'ws://'
   );
 }

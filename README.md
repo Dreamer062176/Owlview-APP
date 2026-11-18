@@ -4,7 +4,7 @@ RuoYi-Vue-Plus 移动端/微信小程序端，当前优先支持微信小程序�
 
 ## 常用命令
 
-通用配置位于 `env/.env`，开发和生产配置分别位于 `env/.env.development` 与 `env/.env.production`。运行前按环境填写接口地址、应用 ID 和客户端 ID。小程序上传私钥文件不会提交到仓库。
+开发和生产配置分别位于 `env/.env.development` 与 `env/.env.production`。H5 开发请求使用 `/dev-api`，生产请求使用 `/prod-api`；部署时需由 Nginx 转发生产接口。运行前按环境填写后端地址、应用 ID 和客户端 ID。小程序上传私钥文件不会提交到仓库。
 
 ```bash
 pnpm install

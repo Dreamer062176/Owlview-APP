@@ -104,25 +104,10 @@ function parseArgs() {
 // 读取环境变量
 function loadEnvFile(mode = 'production') {
   const envPath = path.resolve(ROOT_DIR, 'env', `.env.${mode}`)
-  const defaultEnvPath = path.resolve(ROOT_DIR, 'env', '.env')
 
   const envContent = {}
 
-  // 先读取默认 .env
-  if (fs.existsSync(defaultEnvPath)) {
-    const content = fs.readFileSync(defaultEnvPath, 'utf-8')
-    content.split('\n').forEach((line) => {
-      const trimmed = line.trim()
-      if (trimmed && !trimmed.startsWith('#')) {
-        const [key, ...valueParts] = trimmed.split('=')
-        if (key) {
-          envContent[key.trim()] = valueParts.join('=').trim().replace(/^['"]|['"]$/g, '')
-        }
-      }
-    })
-  }
-
-  // 再读取对应模式的 .env 文件（会覆盖默认值）
+  // 读取对应模式的环境配置
   if (fs.existsSync(envPath)) {
     const content = fs.readFileSync(envPath, 'utf-8')
     content.split('\n').forEach((line) => {
@@ -166,7 +151,7 @@ async function main() {
   const appid = env.VITE_WX_APPID
 
   if (!appid) {
-    throw new Error('未找到 VITE_WX_APPID 环境变量，请检查 env/.env 文件')
+    throw new Error('未找到 VITE_WX_APPID 环境变量，请检查 env/.env.production 文件')
   }
 
   console.log(`📱 AppID: ${appid}`)

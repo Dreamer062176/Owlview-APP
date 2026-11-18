@@ -13,17 +13,8 @@ const httpInterceptor = {
       options.url += options.url.includes('?') ? `&${queryStr}` : `?${queryStr}`;
     }
 
-    if (!options.url.startsWith('http')) {
-      // #ifdef H5
-      if (JSON.parse(import.meta.env.VITE_APP_PROXY_ENABLE)) {
-        options.url = import.meta.env.VITE_APP_PROXY_PREFIX + options.url;
-      } else {
-        options.url = baseUrl + options.url;
-      }
-      // #endif
-      // #ifndef H5
+    if (!options.url.startsWith('http') && !options.url.startsWith(`${baseUrl}/`)) {
       options.url = baseUrl + options.url;
-      // #endif
     }
 
     options.timeout = 60000;

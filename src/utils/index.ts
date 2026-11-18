@@ -110,6 +110,12 @@ export function getCurrentPageI18nKey() {
  * 根据微信小程序当前环境，判断应该获取的 baseUrl
  */
 export function getEnvBaseUrl() {
+  // #ifdef H5
+  if (import.meta.env.VITE_APP_PROXY_ENABLE === 'true') {
+    return import.meta.env.VITE_APP_PROXY_PREFIX;
+  }
+  // #endif
+
   // 默认请求地址。微信小程序如果没有配置专用地址，也会回退到这个地址。
   let baseUrl = import.meta.env.VITE_SERVER_BASEURL;
 
