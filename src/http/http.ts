@@ -1,4 +1,5 @@
 ﻿import type { CustomRequestOptions, RuoYiResult } from '@/http/types';
+import { isErrorDebugEnabled, logErrorDebug, showAppDebugModal, formatErrorDebugDetail } from '@/utils/error-debug';
 import { removeToken } from '@/utils/auth';
 import { decryptResponseData, encryptHeader } from '@/utils/request-encrypt';
 import { toLoginPage } from '@/utils/toLoginPage';
@@ -54,6 +55,12 @@ export function http<T>(options: CustomRequestOptions) {
         const msg = responseData?.msg || responseData?.message || HTTP_STATUS_MESSAGE[res.statusCode] || '请求失败，请稍后重试';
 
         if (res.statusCode === 401 || code === 401) {
+          logErrorDebug('Http401', responseData, {
+            source: 'Http',
+            method: options.method || 'GET',
+            url: options.url,
+            status: res.statusCode
+          });
           removeToken();
           toLoginPage({ mode: 'reLaunch' });
           return reject(markHandledError(responseData || new Error('登录已过期')));
@@ -63,7 +70,20 @@ export function http<T>(options: CustomRequestOptions) {
           return resolve(responseData.data as T);
         }
 
-        if (!options.hideErrorToast) {
+        if (isErrorDebugEnabled()) {
+          showAppDebugModal(
+            '接口异常（调试模式）',
+            formatErrorDebugDetail(msg, {
+              source: 'Http',
+              method: options.method || 'GET',
+              url: options.url,
+              status: res.statusCode,
+              code,
+              detail: { query: options.query, data: options.data, response: responseData }
+            })
+          );
+          console.error('[ErrorDebug][Http]', { url: options.url, statusCode: res.statusCode, code, responseData });
+        } else if (!options.hideErrorToast) {
           toastErrorDeduped(msg);
         }
         return reject(markHandledError(responseData || new Error(msg)));
@@ -71,7 +91,18 @@ export function http<T>(options: CustomRequestOptions) {
       fail(err) {
         const errMsg = String((err as { errMsg?: string } | undefined)?.errMsg || '');
         const friendly = errMsg.includes('timeout') ? '网络请求超时，请稍后重试' : '网络连接异常，请稍后重试';
-        if (!options.hideErrorToast) {
+        if (isErrorDebugEnabled()) {
+          showAppDebugModal(
+            '网络异常（调试模式）',
+            formatErrorDebugDetail(friendly, {
+              source: 'Http',
+              method: options.method || 'GET',
+              url: options.url,
+              detail: { errMsg, query: options.query, data: options.data }
+            })
+          );
+          console.error('[ErrorDebug][Http][fail]', err, options);
+        } else if (!options.hideErrorToast) {
           toastErrorDeduped(friendly);
         }
         reject(markHandledError(err));

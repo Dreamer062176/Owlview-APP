@@ -198,7 +198,10 @@ export default defineConfig(({ command, mode }) => {
     },
     server: {
       host: '0.0.0.0',
-      hmr: true,
+      hmr: {
+        // 编译错误浮层：错误调试开关打开时展示，关闭时仅保留控制台输出
+        overlay: String(env.VITE_APP_ERROR_DEBUG ?? '').toLowerCase() !== 'false',
+      },
       port: Number.parseInt(VITE_APP_PORT, 10),
       // 仅 H5 端生效，其他端不生效（其他端走build，不走devServer)
       proxy: JSON.parse(VITE_APP_PROXY_ENABLE)

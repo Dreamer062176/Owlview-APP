@@ -43,6 +43,8 @@ interface ImportMetaEnv {
   readonly VITE_APP_MESSAGE_PATH?: string;
   /** 客户端 ID */
   readonly VITE_APP_CLIENT_ID: string;
+  /** 错误调试开关：true=异常弹窗展示详细信息，false=仅友好提示 */
+  readonly VITE_APP_ERROR_DEBUG?: 'true' | 'false';
   // 更多环境变量...
 }
 

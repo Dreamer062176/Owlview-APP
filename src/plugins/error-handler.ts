@@ -1,5 +1,13 @@
 import type { App } from 'vue';
 import { isHandledHttpError } from '@/http/http';
+import {
+  formatErrorDebugDetail,
+  installErrorDebugConsole,
+  isErrorDebugEnabled,
+  logErrorDebug,
+  logErrorDebugBanner,
+  showAppDebugModal
+} from '@/utils/error-debug';
 import { toast } from '@/utils/ui';
 
 const IGNORED_PATTERNS = [/ResizeObserver loop/i, /Script error\.?/i];
@@ -46,15 +54,23 @@ function handleAppError(source: string, error: unknown, extra?: Record<string, u
     return;
   }
 
+  if (isErrorDebugEnabled()) {
+    logErrorDebug(source, error, { source, detail: extra });
+    showAppDebugModal(`[${source}] 调试异常`, formatErrorDebugDetail(rawMsg, { source, detail: extra }));
+    return;
+  }
+
   console.error(`[AppErrorInterceptor][${source}]`, error, extra ?? '');
-  const displayMsg = import.meta.env.DEV ? `[${source}] ${rawMsg}` : '页面操作异常，请稍后重试';
-  toastOnce(displayMsg);
+  toastOnce('页面操作异常，请稍后重试');
 }
 
 /**
  * 安装 APP / H5 全局报错拦截器（Vue 组件错误 / uni 全局错误 / H5 未捕获异常与 Promise）
  */
 export function installAppErrorInterceptor(app: App) {
+  installErrorDebugConsole();
+  logErrorDebugBanner('App');
+
   // 1. Vue 组件与生命周期异常
   app.config.errorHandler = (err, instance, info) => {
     const compName = (instance?.$options as { name?: string; __name?: string } | undefined)?.name
