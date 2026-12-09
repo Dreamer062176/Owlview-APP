@@ -4,7 +4,10 @@
 #   1. Upload the DCloud Android offline SDK zip matching compiler 5.33 as a
 #      GitHub Release asset named android-sdk*.zip under release tag "sdk-deps".
 #   2. Secrets: ANDROID_KEYSTORE_BASE64 / ANDROID_KEYSTORE_PASSWORD /
-#      ANDROID_KEY_ALIAS / ANDROID_KEY_PASSWORD; vars: SERVER_PUBLIC_URL.
+#      ANDROID_KEY_ALIAS / ANDROID_KEY_PASSWORD / ANDROID_DCLOUD_APPKEY;
+#      vars: SERVER_PUBLIC_URL.
+#      DCloud dev center app config must use package com.owlview.marketing
+#      with the CI keystore SHA1/SHA256 fingerprints.
 #   3. env/.env.production VITE_UNI_APPID must be a real DCloud appid
 #      (placeholder __UNI__PLUSAPP cannot be used for offline packaging).
 #
@@ -90,6 +93,19 @@ jobs:
           cp -r www "$ASSETS/apps/$APPID/www"
           cp -f "$LIBS"/*.aar "$INTEGRATE/simpleDemo/libs/" 2>/dev/null || true
           printf '<hbuilder>\n<apps>\n<app appid="%s" appver=""/>\n</apps>\n</hbuilder>\n' "$APPID" > "$ASSETS/data/dcloud_control.xml"
+
+      - name: Configure package name and DCloud offline appkey
+        env:
+          DCLOUD_APPKEY: ${{ secrets.ANDROID_DCLOUD_APPKEY }}
+        run: |
+          set -e
+          sed -i -E 's/applicationId[[:space:]]+"[^"]+"/applicationId "com.owlview.marketing"/' "$INTEGRATE/simpleDemo/build.gradle"
+          MANIFEST="$INTEGRATE/simpleDemo/src/main/AndroidManifest.xml"
+          if grep -q 'dcloud_appkey' "$MANIFEST"; then
+            sed -i '/dcloud_appkey/s/android:value="[^"]*"/android:value="'"$DCLOUD_APPKEY"'"/' "$MANIFEST"
+          else
+            sed -i 's|</application>|<meta-data android:name="dcloud_appkey" android:value="'"$DCLOUD_APPKEY"'"/></application>|' "$MANIFEST"
+          fi
 
       - name: Prepare signing keystore and gradle init script
         env:
