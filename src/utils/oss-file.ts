@@ -95,6 +95,22 @@ export function chooseImageFile() {
   });
 }
 
+export function chooseVideoFile(maxDuration = 15) {
+  return new Promise<{ tempFilePath: string; duration: number } | null>((resolve, reject) => {
+    uni.chooseVideo({
+      sourceType: ['album', 'camera'],
+      maxDuration,
+      success: (res) => {
+        resolve({
+          tempFilePath: res.tempFilePath,
+          duration: Math.ceil(res.duration || 0)
+        });
+      },
+      fail: reject
+    });
+  });
+}
+
 export function uploadOssFile(filePath: string, bizType = 'workflow') {
   return new Promise<OssUploadVO>((resolve, reject) => {
     uni.uploadFile({
