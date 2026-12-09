@@ -1,33 +1,31 @@
-<route lang="jsonc">
-{
-  "style": {
-    "navigationBarTitleText": "发布中心"
-  }
-}
-</route>
-
 <template>
-  <view class="p-4 space-y-3">
-    <view v-for="job in jobs" :key="job.id" class="rounded-xl bg-white p-4 shadow-sm space-y-2">
-      <view class="flex items-center justify-between text-sm">
-        <text class="font-medium">{{ job.platform }} · 任务 #{{ job.id }}</text>
-        <text class="text-xs text-blue-600">{{ job.status }}</text>
+  <view class="min-h-screen bg-[#f5f5f5] pb-20 pt-3">
+    <wd-card v-for="job in jobs" :key="job.id" :title="`${job.platform} · 发布任务 #${job.id}`">
+      <view class="space-y-2 pb-1">
+        <view class="flex items-center gap-2">
+          <wd-tag :type="job.status === 'published' ? 'success' : 'primary'" plain>{{ job.status }}</wd-tag>
+          <wd-tag :type="job.cartStatus === 'attached' ? 'success' : 'warning'" plain>挂车：{{ job.cartStatus }}</wd-tag>
+        </view>
+        <view v-if="job.error" class="text-xs text-[#ff4d4f]">{{ job.error }}</view>
       </view>
-      <view class="text-xs text-gray-500">挂车状态：{{ job.cartStatus }} {{ job.error ? `| ${job.error}` : '' }}</view>
-      <view class="flex flex-wrap gap-2 pt-1">
-        <button size="mini" type="primary" @click="handleSubmit(job)">直发并挂小黄车</button>
-        <button v-if="job.cartStatus === 'failed'" size="mini" @click="handleRetryCart(job.id)">重试挂车</button>
-        <button size="mini" @click="handleCopyCart(job)">复制待挂 ID</button>
-        <button v-if="job.status !== 'published'" size="mini" @click="handleMarkDone(job.id)">标记已发</button>
-      </view>
-    </view>
-    <view v-if="jobs.length === 0" class="py-10 text-center text-xs text-gray-400">
-      暂无发布任务，请先在 AI 成片中生成视频
-    </view>
+      <template #footer>
+        <view class="flex flex-wrap justify-end gap-2">
+          <wd-button size="small" type="primary" @click="handleSubmit(job)">直发并挂小黄车</wd-button>
+          <wd-button v-if="job.cartStatus === 'failed'" size="small" plain @click="handleRetryCart(job.id)">重试挂车</wd-button>
+          <wd-button size="small" plain @click="handleCopyCart(job)">复制待挂 ID</wd-button>
+          <wd-button v-if="job.status !== 'published'" size="small" type="success" plain @click="handleMarkDone(job.id)">
+            标记已发
+          </wd-button>
+        </view>
+      </template>
+    </wd-card>
+
+    <view v-if="jobs.length === 0" class="py-12 text-center text-xs text-[#8c8c8c]">暂无发布任务，请先在 AI 成片中生成视频</view>
   </view>
 </template>
 
 <script setup lang="ts">
+definePage({ style: { navigationBarTitleText: '发布中心' } });
 import { onShow } from '@dcloudio/uni-app';
 import { ref } from 'vue';
 import {

@@ -11,9 +11,8 @@ import { getAvailableWorkflowFormConfigs } from '@/utils/workflow-form';
 
 defineOptions({ name: 'Home' });
 definePage({
-  type: 'home',
   style: {
-    navigationBarTitleText: '首页',
+    navigationBarTitleText: '办公首页',
     enablePullDownRefresh: true
   }
 });

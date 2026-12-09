@@ -19,8 +19,8 @@ export const tabbarList = customTabbarList;
 
 export const tabBar: TabBar = {
   custom: true,
-  color: '#8a93a5',
-  selectedColor: '#1769e0',
+  color: '#8c8c8c',
+  selectedColor: '#1677ff',
   backgroundColor: '#ffffff',
   borderStyle: 'white',
   height: '56px',

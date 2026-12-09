@@ -13,6 +13,9 @@ definePage({
 });
 
 const tokenStore = useTokenStore();
+const appTitle = import.meta.env.VITE_APP_TITLE || 'Owlview 营销';
+const appLogoMark = import.meta.env.VITE_APP_LOGO_MARK || appTitle.slice(0, 2).toUpperCase();
+const appSubtitle = import.meta.env.VITE_APP_SUBTITLE || 'AI 电商短视频创作与发布平台';
 const loading = ref(false);
 const captcha = ref({ captchaEnabled: true, uuid: '', img: '' });
 const form = reactive({ username: '', password: '', code: '' });
@@ -50,7 +53,7 @@ async function submitLogin() {
     });
     await syncAppBadges({ force: true });
     initPush();
-    uni.reLaunch({ url: '/pages/index/index' });
+    uni.reLaunch({ url: '/pages/mkt/home/index' });
   } catch {
     if (captcha.value.captchaEnabled) {
       form.code = '';
@@ -67,9 +70,9 @@ onLoad(loadCaptcha);
 <template>
   <view class="login-page">
     <view class="brand-block">
-      <view class="brand-mark">P</view>
-      <view class="brand-title">Plus App</view>
-      <view class="brand-subtitle">移动办公与流程审批</view>
+      <view class="brand-mark">{{ appLogoMark }}</view>
+      <view class="brand-title">{{ appTitle }}</view>
+      <view class="brand-subtitle">{{ appSubtitle }}</view>
     </view>
 
     <view class="login-panel">

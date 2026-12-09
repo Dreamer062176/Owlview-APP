@@ -48,4 +48,14 @@ onUnmounted(() => {
 
 <style lang="scss">
 @use './styles/mobile.scss';
+
+:root,
+page {
+  --wot-color-theme: #1677ff;
+  --wot-button-primary-bg-color: #1677ff;
+  --wot-button-primary-color: #ffffff;
+  --wot-card-radius: 12px;
+  --wot-card-padding: 14px;
+  background-color: #f5f5f5;
+}
 </style>

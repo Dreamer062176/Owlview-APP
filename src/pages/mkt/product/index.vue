@@ -1,54 +1,69 @@
-<route lang="jsonc">
-{
-  "style": {
-    "navigationBarTitleText": "商品库"
-  }
-}
-</route>
-
 <template>
-  <view class="p-4 space-y-4">
-    <view class="rounded-xl bg-white p-4 shadow-sm space-y-3">
-      <view class="text-sm font-semibold">快速建品（支持扫码填平台 item_id）</view>
-      <input v-model="title" class="w-full rounded border px-3 py-2 text-sm" placeholder="商品标题" />
-      <view class="flex items-center gap-2">
-        <input v-model="itemId" class="flex-1 rounded border px-3 py-2 text-sm" placeholder="抖音/平台 item_id" />
-        <button size="mini" @click="handleScan">扫码</button>
+  <view class="min-h-screen bg-[#f5f5f5] pb-20 pt-3">
+    <wd-card title="快速建品（支持扫码填 item_id）">
+      <view class="space-y-3">
+        <wd-input v-model="title" clearable placeholder="请输入商品标题" />
+        <view v-if="platforms.length > 0" class="flex flex-wrap gap-1.5">
+          <wd-tag
+            v-for="plt in platforms"
+            :key="plt.platformKey"
+            :type="selectedPlatform === plt.platformKey ? 'primary' : 'default'"
+            :plain="selectedPlatform !== plt.platformKey"
+            round
+            @click="selectedPlatform = plt.platformKey"
+          >
+            {{ plt.name }}
+          </wd-tag>
+        </view>
+        <view class="flex items-center gap-2">
+          <view class="flex-1">
+            <wd-input v-model="itemId" clearable placeholder="目标平台商品 item_id" />
+          </view>
+          <wd-button size="small" plain @click="handleScan">扫码</wd-button>
+        </view>
+        <wd-button type="primary" block :loading="saving" @click="handleCreate">保存商品</wd-button>
       </view>
-      <button type="primary" size="mini" :loading="saving" @click="handleCreate">保存商品</button>
-    </view>
+    </wd-card>
 
-    <view class="space-y-3">
-      <view v-for="item in rows" :key="item.id" class="rounded-xl bg-white p-4 shadow-sm">
-        <view class="flex items-center justify-between">
-          <text class="font-medium text-sm">{{ item.title }}</text>
-          <button size="mini" type="primary" plain @click="goAiVideo(item.id)">去成片</button>
+    <view class="mt-2">
+      <wd-card v-for="item in rows" :key="item.id" :title="item.title">
+        <view class="flex flex-wrap gap-1.5 pb-2">
+          <wd-tag v-for="l in item.links" :key="l.platform" :type="l.itemId ? 'success' : 'warning'" plain>
+            {{ l.platform }}: {{ l.itemId || '未填' }}
+          </wd-tag>
+          <text v-if="!item.links || item.links.length === 0" class="text-xs text-[#8c8c8c]">未填平台挂车 ID</text>
         </view>
-        <view class="mt-2 text-xs text-gray-500">
-          {{ item.links.map((l) => `${l.platform}:${l.itemId || '未填'}`).join(' | ') || '未填平台 ID' }}
-        </view>
-      </view>
-      <view v-if="rows.length === 0" class="py-8 text-center text-xs text-gray-400">
-        暂无商品，请先上方快速建品并填写 item_id
-      </view>
+        <template #footer>
+          <wd-button size="small" type="primary" plain @click="goAiVideo(item.id)">带此商品去成片</wd-button>
+        </template>
+      </wd-card>
+
+      <view v-if="rows.length === 0" class="py-10 text-center text-xs text-[#8c8c8c]">暂无商品，请在上方快速建品</view>
     </view>
   </view>
 </template>
 
 <script setup lang="ts">
+definePage({ style: { navigationBarTitleText: '商品库' } });
 import { onShow } from '@dcloudio/uni-app';
 import { ref } from 'vue';
-import { createAppProduct, listAppProducts, type AppProduct } from '@/api/mkt';
+import { createAppProduct, listAppPlatforms, listAppProducts, type AppPlatformType, type AppProduct } from '@/api/mkt';
 
 const rows = ref<AppProduct[]>([]);
+const platforms = ref<AppPlatformType[]>([]);
+const selectedPlatform = ref('');
 const title = ref('');
 const itemId = ref('');
 const saving = ref(false);
 
 const loadList = async () => {
   try {
-    const res = await listAppProducts(1, 20);
-    rows.value = res?.rows ?? [];
+    const [prodRes, pltRes] = await Promise.all([listAppProducts(1, 20), listAppPlatforms()]);
+    rows.value = prodRes?.rows ?? [];
+    platforms.value = pltRes ?? [];
+    if (!selectedPlatform.value && platforms.value.length > 0) {
+      selectedPlatform.value = platforms.value[0].platformKey;
+    }
   } catch {
     rows.value = [];
   }
@@ -67,13 +82,19 @@ const handleCreate = async () => {
     uni.showToast({ title: '请输入商品标题', icon: 'none' });
     return;
   }
+  if (itemId.value.trim() && !selectedPlatform.value) {
+    uni.showToast({ title: '请先选择投放平台', icon: 'none' });
+    return;
+  }
   saving.value = true;
   try {
     await createAppProduct({
       productType: 'goods',
       category: 'other',
       title: title.value.trim(),
-      links: itemId.value.trim() ? [{ platform: 'douyin', itemId: itemId.value.trim(), url: '', shopId: '', extra: {} }] : []
+      links: itemId.value.trim()
+        ? [{ platform: selectedPlatform.value, itemId: itemId.value.trim(), url: '', shopId: '', extra: {} }]
+        : []
     });
     title.value = '';
     itemId.value = '';

@@ -62,10 +62,39 @@ export interface AppAiScript {
   status: string;
 }
 
+export interface AppAiGenTask {
+  id: number;
+  bizType: string;
+  bizId: string;
+  modelKey: string;
+  status: string;
+  outputUrl?: string;
+  error?: string;
+  createTime: string;
+}
+
+export interface AppAiModel {
+  id: number;
+  modelKey: string;
+  name: string;
+  capability: string;
+}
+
 export interface AppAiStudioDetail {
   project: AppAiProject;
   stepRuns: AppAiStepRun[];
   scripts: AppAiScript[];
+  genTasks?: AppAiGenTask[];
+}
+
+export interface AppRenderJob {
+  id: number;
+  templateId: number;
+  voiceMode: string;
+  status: string;
+  resultUrl?: string;
+  error?: string;
+  createTime: string;
 }
 
 export interface AppPublishJob {
@@ -113,3 +142,16 @@ export interface AppTemplate {
 export const listAppTemplates = () => httpGet<AppTemplate[]>('/mkt/template/list');
 export const submitAppTemplateRender = (data: Record<string, unknown>) =>
   httpPost<{ jobId: number; status: string; qrRiskWarning: string }>('/mkt/template/render', data);
+export const pageAppRenderJobs = (pageNum = 1, pageSize = 10) =>
+  httpGet<AppPageResult<AppRenderJob>>('/mkt/template/jobs', { pageNum, pageSize });
+export const getAppAiOptions = () =>
+  httpGet<{ videoModels: AppAiModel[]; textModels: AppAiModel[] }>('/mkt/ai/options');
+export const renderAppAiScript = (scriptId: number, videoModel: string, promptOverride?: string) =>
+  httpPost<number>(`/mkt/ai/scripts/${scriptId}/render`, { videoModel, promptOverride });
+export const createAppAiProject = (data: Record<string, unknown>) => httpPost<number>('/mkt/ai/projects', data);
+export const getAppBrandKit = () =>
+  httpGet<{ logoUrl?: string; defaultEndText?: string; disclaimer?: string }>('/mkt/brand');
+export const listAppTeamMembers = () =>
+  httpGet<Array<{ id: number; userId: number; role: string; monthlyLimit?: number }>>('/mkt/team/members');
+export const listAppPlatformAccounts = () =>
+  httpGet<Array<{ id: number; platform: string; accountName: string; status: string }>>('/mkt/platform-accounts');

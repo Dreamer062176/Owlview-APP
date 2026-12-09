@@ -1,6 +1,7 @@
 import { createSSRApp } from 'vue';
 import App from './App.vue';
 import { requestInterceptor } from './http/interceptor';
+import { installAppErrorInterceptor } from './plugins/error-handler';
 import { routeInterceptor } from './router/interceptor';
 import store from './store';
 import '@/style/index.scss';
@@ -11,6 +12,7 @@ export function createApp() {
   app.use(store);
   app.use(routeInterceptor);
   app.use(requestInterceptor);
+  installAppErrorInterceptor(app);
 
   return {
     app

@@ -53,10 +53,13 @@ export default defineConfig({
     'i-carbon-notification',
     'i-carbon-notification-new',
     'i-carbon-plane',
+    'i-carbon-send',
+    'i-carbon-shopping-bag',
     'i-carbon-shopping-cart',
     'i-carbon-task',
     'i-carbon-time',
-    'i-carbon-user'
+    'i-carbon-user',
+    'i-carbon-video'
   ],
   rules: [
     [

@@ -4,6 +4,37 @@ import { decryptResponseData, encryptHeader } from '@/utils/request-encrypt';
 import { toLoginPage } from '@/utils/toLoginPage';
 import { toast } from '@/utils/ui';
 
+const HTTP_STATUS_MESSAGE: Record<number, string> = {
+  403: '暂无访问权限',
+  404: '请求的接口不存在',
+  408: '请求超时，请稍后重试',
+  500: '服务器异常，请稍后重试',
+  502: '服务网关异常，请稍后重试',
+  503: '服务暂时不可用，请稍后重试'
+};
+
+let lastToastMsg = '';
+let lastToastAt = 0;
+
+function toastErrorDeduped(msg: string) {
+  const now = Date.now();
+  if (msg === lastToastMsg && now - lastToastAt < 2000) return;
+  lastToastMsg = msg;
+  lastToastAt = now;
+  toast(msg);
+}
+
+function markHandledError<T>(err: T): T {
+  if (err && typeof err === 'object') {
+    (err as Record<string, unknown>).isHandled = true;
+  }
+  return err;
+}
+
+export function isHandledHttpError(error: unknown): boolean {
+  return Boolean((error as { isHandled?: boolean } | undefined)?.isHandled);
+}
+
 export function http<T>(options: CustomRequestOptions) {
   return new Promise<T>((resolve, reject) => {
     uni.request({
@@ -20,12 +51,12 @@ export function http<T>(options: CustomRequestOptions) {
         ) as RuoYiResult<T>;
 
         const code = responseData?.code ?? res.statusCode;
-        const msg = responseData?.msg || responseData?.message || '请求错误';
+        const msg = responseData?.msg || responseData?.message || HTTP_STATUS_MESSAGE[res.statusCode] || '请求失败，请稍后重试';
 
         if (res.statusCode === 401 || code === 401) {
           removeToken();
           toLoginPage({ mode: 'reLaunch' });
-          return reject(responseData);
+          return reject(markHandledError(responseData || new Error('登录已过期')));
         }
 
         if (res.statusCode >= 200 && res.statusCode < 300 && code === 200) {
@@ -33,15 +64,17 @@ export function http<T>(options: CustomRequestOptions) {
         }
 
         if (!options.hideErrorToast) {
-          toast(msg);
+          toastErrorDeduped(msg);
         }
-        return reject(responseData);
+        return reject(markHandledError(responseData || new Error(msg)));
       },
       fail(err) {
+        const errMsg = String((err as { errMsg?: string } | undefined)?.errMsg || '');
+        const friendly = errMsg.includes('timeout') ? '网络请求超时，请稍后重试' : '网络连接异常，请稍后重试';
         if (!options.hideErrorToast) {
-          toast('网络错误，请稍后重试');
+          toastErrorDeduped(friendly);
         }
-        reject(err);
+        reject(markHandledError(err));
       }
     });
   });

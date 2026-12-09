@@ -11,6 +11,10 @@ declare module '*.vue' {
 interface ImportMetaEnv {
   /** 网站标题，应用名称 */
   readonly VITE_APP_TITLE: string;
+  /** 应用短标（Logo 缩写） */
+  readonly VITE_APP_LOGO_MARK?: string;
+  /** 应用副标题 / 品牌标语 */
+  readonly VITE_APP_SUBTITLE?: string;
   /** 服务端口号 */
   readonly VITE_SERVER_PORT: string;
   /** 后台接口地址 */

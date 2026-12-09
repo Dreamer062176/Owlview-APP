@@ -7,6 +7,7 @@ definePage({ style: { navigationBarTitleText: '我的' } });
 
 const tokenStore = useTokenStore();
 const userStore = useUserStore();
+const appTitle = import.meta.env.VITE_APP_TITLE || 'Owlview 营销';
 const avatarUrl = computed(() => String(userStore.userInfo.avatarUrl || '/static/images/default-avatar.png'));
 
 function go(url: string) {
@@ -42,7 +43,7 @@ async function logout() {
       </view>
       <view class="menu-item">
         <text>关于应用</text>
-        <text>Plus App</text>
+        <text>{{ appTitle }}</text>
       </view>
     </view>
 
