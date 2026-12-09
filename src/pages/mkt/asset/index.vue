@@ -38,6 +38,9 @@
           mode="aspectFill"
           class="h-44 w-full rounded-lg bg-[#f5f5f5]"
         />
+        <view v-else class="rounded-lg bg-[#fafafa] p-2.5 text-xs leading-5 text-[#434343]">
+          {{ parseCopyPreview(item) }}
+        </view>
 
         <view class="flex flex-wrap justify-end gap-2 pt-1">
           <wd-button
@@ -48,8 +51,11 @@
           >
             存相册/下载
           </wd-button>
+          <wd-button v-if="item.kind === 'copy'" size="small" plain @click="handleCopyText(item)">复制文案</wd-button>
           <wd-button size="small" plain @click="handleShare(item)">分享看稿</wd-button>
-          <wd-button size="small" type="primary" plain @click="goPublish">去发布中心</wd-button>
+          <wd-button v-if="item.kind !== 'copy'" size="small" type="primary" plain @click="handleDirectPublish(item)">
+            直发挂车
+          </wd-button>
         </view>
       </view>
 
@@ -64,7 +70,14 @@
 definePage({ style: { navigationBarTitleText: '作品库' } });
 import { onShow } from '@dcloudio/uni-app';
 import { ref } from 'vue';
-import { createAppShareReview, pageAppAssets, type AppAsset } from '@/api/mkt';
+import {
+  createAppPublishJob,
+  createAppShareReview,
+  listAppPlatforms,
+  pageAppAssets,
+  submitAppPublishJob,
+  type AppAsset
+} from '@/api/mkt';
 import { resolveMediaUrl, saveVideoToAlbumOrDownload } from '@/utils/mkt-helpers';
 
 const kindTabs = [
@@ -112,7 +125,34 @@ const handleShare = async (item: AppAsset) => {
   });
 };
 
-const goPublish = () => {
+const parseCopyPreview = (item: AppAsset): string => {
+  try {
+    const obj = JSON.parse(item.extraJson || '{}') as { body?: string; voiceover?: string; title?: string };
+    return obj.body || obj.voiceover || obj.title || '文案内容';
+  } catch {
+    return item.extraJson || '文案内容';
+  }
+};
+
+const handleCopyText = (item: AppAsset) => {
+  uni.setClipboardData({
+    data: parseCopyPreview(item),
+    success: () => uni.showToast({ title: '已复制文案', icon: 'success' })
+  });
+};
+
+const handleDirectPublish = async (item: AppAsset) => {
+  const plts = await listAppPlatforms().catch(() => []);
+  const platform = plts?.[0]?.platformKey || 'douyin';
+  const jobId = await createAppPublishJob({
+    platform,
+    assetId: item.id,
+    cartItemIds: [],
+    title: parseTitle(item),
+    videoUrl: item.url || ''
+  });
+  await submitAppPublishJob(jobId).catch(() => null);
+  uni.showToast({ title: '已带此作品创建发布任务', icon: 'success' });
   uni.switchTab({ url: '/pages/mkt/publish/index' });
 };
 

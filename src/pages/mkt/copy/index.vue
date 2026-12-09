@@ -2,36 +2,29 @@
   <view class="min-h-screen bg-[#f5f5f5] pb-10 pt-3 space-y-3">
     <wd-card title="AI 生成平台带货文案（四段结构 + 合规扫描）">
       <view class="space-y-3">
-        <view v-if="platforms.length > 0" class="space-y-1">
-          <view class="text-xs text-[#595959]">目标平台</view>
-          <view class="flex flex-wrap gap-1.5">
-            <wd-tag
-              v-for="plt in platforms"
-              :key="plt.platformKey"
-              :type="selectedPlatform === plt.platformKey ? 'primary' : 'default'"
-              :plain="selectedPlatform !== plt.platformKey"
-              round
-              @click="selectedPlatform = plt.platformKey"
-            >
-              {{ plt.name }}
-            </wd-tag>
-          </view>
-        </view>
-
-        <view v-if="products.length > 0" class="space-y-1">
-          <view class="text-xs text-[#595959]">关联商品（选填）</view>
-          <view class="flex flex-wrap gap-1.5">
-            <wd-tag
-              v-for="p in products.slice(0, 8)"
-              :key="p.id"
-              :type="selectedProductId === p.id ? 'primary' : 'default'"
-              :plain="selectedProductId !== p.id"
-              round
-              @click="selectedProductId = selectedProductId === p.id ? undefined : p.id"
-            >
-              {{ p.title }}
-            </wd-tag>
-          </view>
+        <view class="overflow-hidden rounded-xl border border-[#f0f0f0] bg-white">
+          <wd-select-picker
+            v-if="platforms.length > 0"
+            v-model="selectedPlatform"
+            type="radio"
+            label="目标平台"
+            :columns="platforms"
+            value-key="platformKey"
+            label-key="name"
+            align-right
+            filterable
+            placeholder="请选择目标平台"
+          />
+          <wd-select-picker
+            v-if="products.length > 0"
+            v-model="selectedProductKey"
+            type="radio"
+            label="关联商品"
+            :columns="productSelectColumns"
+            align-right
+            filterable
+            placeholder="不关联商品（可选）"
+          />
         </view>
 
         <wd-textarea v-model="hint" placeholder="补充卖点、促销信息或人群要求（选填）" :maxlength="300" show-word-limit />
@@ -71,7 +64,7 @@
 <script setup lang="ts">
 definePage({ style: { navigationBarTitleText: '平台文案' } });
 import { onShow } from '@dcloudio/uni-app';
-import { reactive, ref } from 'vue';
+import { computed, reactive, ref } from 'vue';
 import {
   generateAppCopy,
   listAppPlatforms,
@@ -86,7 +79,12 @@ import {
 const platforms = ref<AppPlatformType[]>([]);
 const products = ref<AppProduct[]>([]);
 const selectedPlatform = ref('');
-const selectedProductId = ref<number | undefined>(undefined);
+const selectedProductKey = ref('');
+const selectedProductId = computed(() => (selectedProductKey.value ? Number(selectedProductKey.value) : undefined));
+const productSelectColumns = computed(() => [
+  { value: '', label: '不关联商品' },
+  ...products.value.map((p) => ({ value: String(p.id), label: p.title }))
+]);
 const hint = ref('');
 const hits = ref<AppComplianceHit[]>([]);
 const generating = ref(false);

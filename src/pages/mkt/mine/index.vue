@@ -95,6 +95,12 @@
         @click="togglePanel('team')"
       />
       <view v-if="activePanel === 'team'" class="bg-[#fafafa] px-4 py-3 text-xs text-[#595959] space-y-2.5">
+        <view class="flex items-center gap-2">
+          <view class="flex-1">
+            <wd-input v-model="joinCode" clearable placeholder="输入邀请码加入他人团队" />
+          </view>
+          <wd-button size="small" type="primary" :loading="joiningTeam" @click="handleJoinTeam">入团</wd-button>
+        </view>
         <view class="flex gap-2">
           <wd-button size="small" type="primary" plain @click="handleCreateInvite('mkt_member')">生成成员邀请码</wd-button>
           <wd-button size="small" plain @click="handleCreateInvite('mkt_viewer')">生成只读访客码</wd-button>
@@ -160,6 +166,7 @@ import {
   createAppTeamInvite,
   getAppBrandKit,
   getAppQuotaSummary,
+  joinAppTeamByCode,
   listAppPayProducts,
   listAppPlatformAccounts,
   listAppTeamMembers,
@@ -185,6 +192,8 @@ const payProducts = ref<AppPayProduct[]>([]);
 const orders = ref<AppPayOrder[]>([]);
 const orderingId = ref<number | null>(null);
 const latestInviteCode = ref('');
+const joinCode = ref('');
+const joiningTeam = ref(false);
 const limitPopupVisible = ref(false);
 const editingMemberId = ref<number | null>(null);
 const editingMemberUserId = ref<number>(0);
@@ -252,6 +261,22 @@ const handleCreateInvite = async (role: string) => {
     data: res.code,
     success: () => uni.showToast({ title: '邀请码已复制', icon: 'success' })
   });
+};
+
+const handleJoinTeam = async () => {
+  if (!joinCode.value.trim()) {
+    uni.showToast({ title: '请输入团队邀请码', icon: 'none' });
+    return;
+  }
+  joiningTeam.value = true;
+  try {
+    await joinAppTeamByCode(joinCode.value.trim());
+    joinCode.value = '';
+    uni.showToast({ title: '已成功加入团队', icon: 'success' });
+    await loadAll();
+  } finally {
+    joiningTeam.value = false;
+  }
 };
 
 const openLimitPopup = (m: { id: number; userId: number; monthlyLimit?: number }) => {

@@ -124,6 +124,9 @@ export const listAppProducts = (pageNum = 1, pageSize = 20) =>
   httpGet<AppPageResult<AppProduct>>('/mkt/product/list', { pageNum, pageSize, status: 'active' });
 export const getAppProductDetail = (id: number | string) => httpGet<AppProduct>(`/mkt/product/${id}`);
 export const createAppProduct = (data: Record<string, unknown>) => httpPost<number>('/mkt/product', data);
+export const updateAppProduct = (id: number | string, data: Record<string, unknown>) =>
+  httpPut<void>(`/mkt/product/${id}`, data);
+export const archiveAppProduct = (id: number | string) => httpPut<void>(`/mkt/product/${id}/archive`);
 export const listAppAiProjects = (pageNum = 1, pageSize = 20) =>
   httpGet<AppPageResult<AppAiProject>>('/mkt/ai/projects', { pageNum, pageSize });
 export const getAppAiStudio = (id: string | number) => httpGet<AppAiStudioDetail>(`/mkt/ai/projects/${id}`);
@@ -177,6 +180,7 @@ export const listAppTeamMembers = () =>
   httpGet<Array<{ id: number; userId: number; role: string; monthlyLimit?: number }>>('/mkt/team/members');
 export const createAppTeamInvite = (role: string, maxUses = 10) =>
   httpPost<{ code: string; role: string; expireTime: string }>('/mkt/team/invite', { role, maxUses });
+export const joinAppTeamByCode = (code: string) => httpPost<void>('/mkt/team/join', { code });
 export const updateAppTeamMemberLimit = (id: number, monthlyLimit: number | null) =>
   httpPut<void>(`/mkt/team/members/${id}/limit`, { monthlyLimit });
 export const listAppPlatformAccounts = () =>
@@ -252,7 +256,7 @@ export interface AppGenAsset {
   createTime: string;
 }
 export const listAppTools = () => httpGet<AppTool[]>('/mkt/tool/list');
-export const generateAppToolAsset = (data: { toolKey: string; prompt: string }) =>
+export const generateAppToolAsset = (data: { toolKey: string; prompt: string; refImageUrl?: string }) =>
   httpPost<AppGenAsset>('/mkt/tool/generate', data);
 export const pageAppToolRecords = (pageNum = 1, pageSize = 20) =>
   httpGet<AppPageResult<AppGenAsset>>('/mkt/tool/records', { pageNum, pageSize });

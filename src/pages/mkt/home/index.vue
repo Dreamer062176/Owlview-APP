@@ -1,6 +1,6 @@
 <template>
   <view class="min-h-screen bg-[#f5f5f5] pb-20 pt-3">
-    <!-- 顶部额度总览卡片（AntD 拂晓蓝） -->
+    <!-- 1. 顶部额度总览卡片（AntD 拂晓蓝） -->
     <view class="mx-3 mb-3 rounded-xl bg-gradient-to-r from-[#1677ff] to-[#4096ff] p-4 text-white shadow-sm">
       <view class="flex items-center justify-between text-xs opacity-85">
         <text>{{ appTitle }} · 可用额度点</text>
@@ -30,14 +30,14 @@
       <text class="shrink-0 font-semibold text-[#1677ff]">去充值 →</text>
     </view>
 
-    <!-- 移动原生第一 CTA：拍照出片短路径（免建品直接传图出片） -->
+    <!-- 第一 CTA：移动原生拍照出片短路径（免建品直接出片） -->
     <view class="mx-3 mb-3">
       <wd-button type="primary" block size="large" :loading="quickShooting" @click="handleQuickPhotoToVideo">
         拍照 / 选图直接出片（免建品）
       </wd-button>
     </view>
 
-    <!-- 今日待办（高频动作优先：待发布/待挂车 + 失败待重试） -->
+    <!-- 2. 今日待办（高频动作优先：待发布/待挂车 + 失败待重试） -->
     <wd-card title="今日待办">
       <view class="grid grid-cols-2 gap-2.5 pb-1">
         <view
@@ -57,38 +57,18 @@
       </view>
     </wd-card>
 
-    <!-- 快捷工作台入口 -->
-    <wd-card title="主闭环快捷入口">
+    <!-- 3. 创作工坊（仅放不在底栏的 4 个高频工具，清爽 2x2 无重复） -->
+    <wd-card title="创作工坊">
       <view class="grid grid-cols-2 gap-2.5 pb-1">
         <view
           class="rounded-lg border border-[#f0f0f0] bg-[#fafafa] p-3 active:bg-[#e6f4ff]"
-          @click="switchTo('/pages/mkt/product/index')"
+          @click="navigateTo('/pages/mkt/copy/index')"
         >
           <view class="flex items-center justify-between">
-            <text class="text-sm font-semibold text-[#141414]">商品货盘</text>
-            <wd-tag type="primary" plain size="small">STEP 1</wd-tag>
+            <text class="text-sm font-semibold text-[#141414]">平台文案</text>
+            <wd-tag type="primary" plain size="small">合规扫</wd-tag>
           </view>
-          <view class="mt-1 text-xs text-[#8c8c8c]">传图 + 扫码填 item_id</view>
-        </view>
-        <view
-          class="rounded-lg border border-[#f0f0f0] bg-[#fafafa] p-3 active:bg-[#e6f4ff]"
-          @click="switchTo('/pages/mkt/ai-video/index')"
-        >
-          <view class="flex items-center justify-between">
-            <text class="text-sm font-semibold text-[#141414]">AI 成片</text>
-            <wd-tag type="primary" plain size="small">STEP 2</wd-tag>
-          </view>
-          <view class="mt-1 text-xs text-[#8c8c8c]">多图 + 四环节成片</view>
-        </view>
-        <view
-          class="rounded-lg border border-[#f0f0f0] bg-[#fafafa] p-3 active:bg-[#e6f4ff]"
-          @click="switchTo('/pages/mkt/publish/index')"
-        >
-          <view class="flex items-center justify-between">
-            <text class="text-sm font-semibold text-[#141414]">直发挂车</text>
-            <wd-tag type="success" plain size="small">STEP 3</wd-tag>
-          </view>
-          <view class="mt-1 text-xs text-[#8c8c8c]">存相册/复制/标记挂车</view>
+          <view class="mt-1 text-xs text-[#8c8c8c]">四段带货文案生成</view>
         </view>
         <view
           class="rounded-lg border border-[#f0f0f0] bg-[#fafafa] p-3 active:bg-[#e6f4ff]"
@@ -98,56 +78,56 @@
             <text class="text-sm font-semibold text-[#141414]">模板成片</text>
             <wd-tag type="warning" plain size="small">录音</wd-tag>
           </view>
-          <view class="mt-1 text-xs text-[#8c8c8c]">现场口播 ffmpeg 渲染</view>
+          <view class="mt-1 text-xs text-[#8c8c8c]">现场口播日更渲染</view>
+        </view>
+        <view
+          class="rounded-lg border border-[#f0f0f0] bg-[#fafafa] p-3 active:bg-[#e6f4ff]"
+          @click="navigateTo('/pages/mkt/tool/index')"
+        >
+          <view class="flex items-center justify-between">
+            <text class="text-sm font-semibold text-[#141414]">创意工具箱</text>
+            <wd-tag type="primary" plain size="small">图/文生</wd-tag>
+          </view>
+          <view class="mt-1 text-xs text-[#8c8c8c]">商品场景图与镜头素材</view>
+        </view>
+        <view
+          class="rounded-lg border border-[#f0f0f0] bg-[#fafafa] p-3 active:bg-[#e6f4ff]"
+          @click="navigateTo('/pages/mkt/asset/index')"
+        >
+          <view class="flex items-center justify-between">
+            <text class="text-sm font-semibold text-[#141414]">作品库</text>
+            <wd-tag type="success" plain size="small">看稿</wd-tag>
+          </view>
+          <view class="mt-1 text-xs text-[#8c8c8c]">存相册与免登录分享</view>
         </view>
       </view>
     </wd-card>
-    <!-- 创作与运营支撑宫格（6 宫格补全 M2 支撑能力） -->
-    <wd-card title="创作工坊与复盘">
-      <view class="grid grid-cols-3 gap-2 pb-1 text-center">
-        <view
-          class="rounded-lg border border-[#f0f0f0] bg-[#fafafa] py-3 active:bg-[#e6f4ff]"
-          @click="navigateTo('/pages/mkt/copy/index')"
-        >
-          <view class="text-sm font-semibold text-[#141414]">平台文案</view>
-          <view class="mt-0.5 text-[11px] text-[#8c8c8c]">四段+合规扫</view>
+
+    <!-- 4. 经营数据概览（直接展示真实指标，点击整卡进入完整数据看板） -->
+    <wd-card title="经营数据概览">
+      <view
+        class="grid grid-cols-3 gap-2 rounded-lg bg-[#fafafa] p-3 text-center active:bg-[#e6f4ff]"
+        @click="navigateTo('/pages/mkt/dashboard/index')"
+      >
+        <view>
+          <view class="text-lg font-bold text-[#1677ff]">{{ overview.aiProjectCount + overview.renderJobCount }}</view>
+          <view class="mt-0.5 text-[11px] text-[#8c8c8c]">累计成片</view>
         </view>
-        <view
-          class="rounded-lg border border-[#f0f0f0] bg-[#fafafa] py-3 active:bg-[#e6f4ff]"
-          @click="navigateTo('/pages/mkt/template/index')"
-        >
-          <view class="text-sm font-semibold text-[#141414]">模板成片</view>
-          <view class="mt-0.5 text-[11px] text-[#8c8c8c]">录音口播</view>
+        <view>
+          <view class="text-lg font-bold text-[#d46b08]">{{ overview.totalPlays }}</view>
+          <view class="mt-0.5 text-[11px] text-[#8c8c8c]">累计播放</view>
         </view>
-        <view
-          class="rounded-lg border border-[#f0f0f0] bg-[#fafafa] py-3 active:bg-[#e6f4ff]"
-          @click="navigateTo('/pages/mkt/tool/index')"
-        >
-          <view class="text-sm font-semibold text-[#141414]">工具箱</view>
-          <view class="mt-0.5 text-[11px] text-[#8c8c8c]">备图备片</view>
-        </view>
-        <view
-          class="rounded-lg border border-[#f0f0f0] bg-[#fafafa] py-3 active:bg-[#e6f4ff]"
-          @click="navigateTo('/pages/mkt/asset/index')"
-        >
-          <view class="text-sm font-semibold text-[#141414]">作品库</view>
-          <view class="mt-0.5 text-[11px] text-[#8c8c8c]">相册/看稿</view>
-        </view>
-        <view
-          class="rounded-lg border border-[#f0f0f0] bg-[#fafafa] py-3 active:bg-[#e6f4ff]"
-          @click="navigateTo('/pages/mkt/dashboard/index')"
-        >
-          <view class="text-sm font-semibold text-[#141414]">数据看板</view>
-          <view class="mt-0.5 text-[11px] text-[#8c8c8c]">播放/成交</view>
-        </view>
-        <view
-          class="rounded-lg border border-[#f0f0f0] bg-[#fafafa] py-3 active:bg-[#e6f4ff]"
-          @click="switchTo('/pages/mkt/mine/index')"
-        >
-          <view class="text-sm font-semibold text-[#141414]">额度充值</view>
-          <view class="mt-0.5 text-[11px] text-[#8c8c8c]">套餐/订单</view>
+        <view>
+          <view class="text-lg font-bold text-[#389e0d]">¥{{ ((overview.totalGmvFen || 0) / 100).toFixed(0) }}</view>
+          <view class="mt-0.5 text-[11px] text-[#8c8c8c]">累计成交</view>
         </view>
       </view>
+      <template #footer>
+        <view class="flex items-center justify-between text-xs text-[#8c8c8c]" @click="navigateTo('/pages/mkt/dashboard/index')">
+          <text>已发布 {{ overview.publishedCount }} · 已挂车 {{ overview.cartAttachedCount }}</text>
+          <text class="font-medium text-[#1677ff]">查看完整看板 →</text>
+        </view>
+      </template>
     </wd-card>
   </view>
 </template>
@@ -156,7 +136,13 @@
 definePage({ type: 'home', style: { navigationBarTitleText: '首页' } });
 import { onShow } from '@dcloudio/uni-app';
 import { reactive, ref } from 'vue';
-import { getAppQuotaSummary, listAppPublishJobs, type AppQuotaSummary } from '@/api/mkt';
+import {
+  getAppDashboardOverview,
+  getAppQuotaSummary,
+  listAppPublishJobs,
+  type AppDashboardOverview,
+  type AppQuotaSummary
+} from '@/api/mkt';
 import { chooseImageFile, uploadOssFile } from '@/utils/oss-file';
 
 const appTitle = import.meta.env.VITE_APP_TITLE || 'Owlview 营销';
@@ -168,6 +154,21 @@ const summary = reactive<AppQuotaSummary>({
   frozenPoints: 0,
   totalRecharged: 0,
   totalConsumed: 0
+});
+
+const overview = reactive<AppDashboardOverview>({
+  aiProjectCount: 0,
+  renderJobCount: 0,
+  totalPublishCount: 0,
+  publishedCount: 0,
+  cartAttachedCount: 0,
+  availablePoints: 0,
+  totalConsumedPoints: 0,
+  totalPlays: 0,
+  totalCartClicks: 0,
+  totalGmvFen: 0,
+  insightsAvailable: false,
+  insightsReason: ''
 });
 
 const todoStats = reactive({
@@ -201,11 +202,13 @@ const handleQuickPhotoToVideo = async () => {
 onShow(async () => {
   uni.setNavigationBarTitle({ title: appTitle });
   try {
-    const [data, pubPage] = await Promise.all([
+    const [data, pubPage, dash] = await Promise.all([
       getAppQuotaSummary(),
-      listAppPublishJobs(1, 50).catch(() => null)
+      listAppPublishJobs(1, 50).catch(() => null),
+      getAppDashboardOverview().catch(() => null)
     ]);
     if (data) Object.assign(summary, data);
+    if (dash) Object.assign(overview, dash);
     loaded.value = true;
     const rows = pubPage?.rows ?? [];
     todoStats.failedCount = rows.filter((j) => j.status === 'failed' || j.cartStatus === 'failed').length;

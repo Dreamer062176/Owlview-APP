@@ -2,18 +2,31 @@
   <view class="min-h-screen bg-[#f5f5f5] pb-12 pt-3 space-y-3">
     <!-- 顶部项目卡：平台、视频模型、关联挂车 ID 提示 -->
     <wd-card :title="detail?.project.title || '成片工作台'">
-      <view class="space-y-3">
-        <view v-if="platforms.length > 0" class="flex flex-wrap gap-1.5">
-          <wd-tag
-            v-for="plt in platforms"
-            :key="plt.platformKey"
-            :type="selectedPlatform === plt.platformKey ? 'primary' : 'default'"
-            :plain="selectedPlatform !== plt.platformKey"
-            round
-            @click="selectedPlatform = plt.platformKey"
-          >
-            {{ plt.name }}
-          </wd-tag>
+      <view class="space-y-2.5">
+        <view class="overflow-hidden rounded-xl border border-[#f0f0f0] bg-white">
+          <wd-select-picker
+            v-if="platforms.length > 0"
+            v-model="selectedPlatform"
+            type="radio"
+            label="投放平台"
+            :columns="platforms"
+            value-key="platformKey"
+            label-key="name"
+            align-right
+            filterable
+            placeholder="请选择投放平台"
+          />
+          <wd-select-picker
+            v-if="videoModels.length > 0"
+            v-model="selectedVideoModel"
+            type="radio"
+            label="视频模型"
+            :columns="videoModels"
+            value-key="modelKey"
+            label-key="name"
+            align-right
+            placeholder="请选择视频模型"
+          />
         </view>
 
         <view v-if="matchedCartItemId" class="rounded-lg bg-[#f6ffed] px-3 py-1.5 text-xs text-[#389e0d]">
@@ -21,22 +34,6 @@
         </view>
         <view v-else class="rounded-lg bg-[#fffbe6] px-3 py-1.5 text-xs text-[#ad6800]">
           当前平台未绑定商品 item_id，发布时可先存相册/导出，后续在商品库补填
-        </view>
-
-        <view v-if="videoModels.length > 0" class="space-y-1.5 border-t border-[#f0f0f0] pt-2">
-          <view class="text-xs text-[#8c8c8c]">选择视频模型：</view>
-          <view class="flex flex-wrap gap-1.5">
-            <wd-tag
-              v-for="m in videoModels"
-              :key="m.modelKey"
-              :type="selectedVideoModel === m.modelKey ? 'primary' : 'default'"
-              :plain="selectedVideoModel !== m.modelKey"
-              round
-              @click="selectedVideoModel = m.modelKey"
-            >
-              {{ m.name }}
-            </wd-tag>
-          </view>
         </view>
       </view>
       <template #footer>
@@ -123,7 +120,7 @@
             :loading="renderingScriptId === script.id"
             @click="handleRenderScript(script)"
           >
-            生成视频
+            出片 ({{ videoPointsPerScript }}点)
           </wd-button>
         </view>
 
@@ -233,11 +230,12 @@
       </wd-card>
     </view>
 
-    <!-- 半屏编辑脚本旁白弹层 -->
+    <!-- 半屏编辑脚本旁白与出片提示词弹层 -->
     <wd-popup v-model="editScriptVisible" position="bottom" round custom-style="padding: 16px;">
       <view class="space-y-3 pb-4">
-        <view class="text-base font-semibold text-[#141414]">编辑口播旁白</view>
+        <view class="text-base font-semibold text-[#141414]">编辑口播旁白与出片提示词</view>
         <wd-textarea v-model="editingVoice" placeholder="请输入修改后的口播旁白" :maxlength="1000" show-word-limit />
+        <wd-textarea v-model="editingPrompt" placeholder="手改出片提示词（选填，留空沿用默认分镜）" :maxlength="500" />
         <view class="grid grid-cols-2 gap-2">
           <wd-button plain block @click="editScriptVisible = false">取消</wd-button>
           <wd-button type="primary" block :loading="savingScript" @click="handleSaveScript">保存修改</wd-button>
@@ -250,7 +248,7 @@
 <script setup lang="ts">
 definePage({ style: { navigationBarTitleText: '成片工作台' } });
 import { onHide, onLoad, onShow, onUnload } from '@dcloudio/uni-app';
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import {
   createAppPublishJob,
   createAppShareReview,
@@ -258,6 +256,7 @@ import {
   getAppAiStudio,
   getAppProductDetail,
   listAppPlatforms,
+  quoteAppAi,
   renderAppAiScript,
   retryAppAiStep,
   submitAppPublishJob,
@@ -291,16 +290,30 @@ const publishing = ref(false);
 const editScriptVisible = ref(false);
 const editingScriptId = ref<number | null>(null);
 const editingVoice = ref('');
+const editingPrompt = ref('');
 const savingScript = ref(false);
+const videoPointsPerScript = ref(20);
 let pollTimer: ReturnType<typeof setInterval> | null = null;
+
+const refreshVideoQuote = async () => {
+  try {
+    const q = await quoteAppAi({ videoModel: selectedVideoModel.value || undefined, angleCount: 1 });
+    if (q?.videoPointsPerScript) videoPointsPerScript.value = q.videoPointsPerScript;
+  } catch {
+    // ignore
+  }
+};
+
+watch(selectedVideoModel, () => {
+  void refreshVideoQuote();
+});
 
 const factsCard = computed(() => parseFactsCard(detail.value?.project.factsJson));
 
 const matchedCartItemId = computed(() => {
   const links = linkedProduct.value?.links ?? [];
   const exact = links.find((l) => l.platform === selectedPlatform.value && l.itemId);
-  if (exact?.itemId) return exact.itemId;
-  return links.find((l) => l.itemId)?.itemId || '';
+  return exact?.itemId || '';
 });
 
 const latestTaskForScript = (scriptId: number): AppAiGenTask | undefined => {
@@ -376,6 +389,7 @@ const handleRenderScript = async (script: AppAiScript) => {
 const openEditScript = (script: AppAiScript) => {
   editingScriptId.value = script.id;
   editingVoice.value = script.voice || '';
+  editingPrompt.value = '';
   editScriptVisible.value = true;
 };
 
@@ -383,8 +397,11 @@ const handleSaveScript = async () => {
   if (!editingScriptId.value) return;
   savingScript.value = true;
   try {
-    await updateAppAiScript(editingScriptId.value, { voice: editingVoice.value });
-    uni.showToast({ title: '旁白已保存', icon: 'success' });
+    await updateAppAiScript(editingScriptId.value, {
+      voice: editingVoice.value,
+      promptEdit: editingPrompt.value.trim() || undefined
+    });
+    uni.showToast({ title: '脚本修改已保存', icon: 'success' });
     editScriptVisible.value = false;
     await loadDetail();
   } finally {
@@ -406,6 +423,16 @@ const handleBatchRenderAll = async () => {
     uni.showToast({ title: '所有脚本均已出片或渲染中', icon: 'none' });
     return;
   }
+  const totalPts = pending.length * videoPointsPerScript.value;
+  const confirmed = await new Promise<boolean>((resolve) => {
+    uni.showModal({
+      title: '批量出片确认',
+      content: `共 ${pending.length} 条脚本，预计冻结 ${totalPts} 额度点（失败自动退点），是否继续？`,
+      success: (res) => resolve(Boolean(res.confirm)),
+      fail: () => resolve(false)
+    });
+  });
+  if (!confirmed) return;
   batchRendering.value = true;
   try {
     for (const s of pending) {
@@ -445,7 +472,7 @@ const handleQuickPublish = async (videoUrl?: string, customTitle?: string, custo
     const cartItemIds = matchedCartItemId.value ? [matchedCartItemId.value] : [];
     const jobId = await createAppPublishJob({
       platform: selectedPlatform.value,
-      assetId: 1,
+      assetId: 0,
       productId: detail.value?.project.productId,
       cartItemIds,
       title: customTitle || detail.value?.project.title || '',

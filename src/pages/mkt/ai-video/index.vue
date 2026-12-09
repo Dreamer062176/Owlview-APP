@@ -35,38 +35,32 @@
           </view>
         </view>
 
-        <!-- 投放平台 -->
-        <view v-if="platforms.length > 0" class="space-y-1">
-          <view class="text-xs text-[#595959]">投放平台</view>
-          <view class="flex flex-wrap gap-1.5">
-            <wd-tag
-              v-for="plt in platforms"
-              :key="plt.platformKey"
-              :type="selectedPlatform === plt.platformKey ? 'primary' : 'default'"
-              :plain="selectedPlatform !== plt.platformKey"
-              round
-              @click="selectedPlatform = plt.platformKey"
-            >
-              {{ plt.name }}
-            </wd-tag>
-          </view>
-        </view>
-
-        <!-- 创意角度多选 -->
-        <view class="space-y-1">
-          <view class="text-xs text-[#595959]">创意角度（可多选，出多条脚本赛马）</view>
-          <view class="flex flex-wrap gap-1.5">
-            <wd-tag
-              v-for="ang in angleOptions"
-              :key="ang.key"
-              :type="selectedAngles.includes(ang.key) ? 'primary' : 'default'"
-              :plain="!selectedAngles.includes(ang.key)"
-              round
-              @click="toggleAngle(ang.key)"
-            >
-              {{ ang.name }}
-            </wd-tag>
-          </view>
+        <!-- 投放平台与创意角度（移动端下拉选择器） -->
+        <view class="overflow-hidden rounded-xl border border-[#f0f0f0] bg-white">
+          <wd-select-picker
+            v-if="platforms.length > 0"
+            v-model="selectedPlatform"
+            type="radio"
+            label="投放平台"
+            :columns="platforms"
+            value-key="platformKey"
+            label-key="name"
+            align-right
+            filterable
+            placeholder="请选择投放平台"
+          />
+          <wd-select-picker
+            v-model="selectedAngles"
+            type="checkbox"
+            label="创意角度"
+            :columns="angleOptions"
+            value-key="key"
+            label-key="name"
+            :min="1"
+            align-right
+            ellipsis
+            placeholder="请选择创意角度（可多选）"
+          />
         </view>
 
         <!-- 参考视频（可选，≤15 秒硬校验） -->
@@ -177,7 +171,7 @@ const imageUrls = ref<string[]>([]);
 const refVideoUrl = ref('');
 const refVideoDuration = ref(0);
 const description = ref('');
-const authorized = ref(true);
+const authorized = ref(false);
 const availablePoints = ref(0);
 const estimatedScriptPoints = ref(10);
 const uploading = ref(false);
@@ -284,13 +278,17 @@ const handlePickRefVideo = async () => {
   try {
     const picked = await chooseVideoFile(15);
     if (!picked?.tempFilePath) return;
+    if (!picked.duration || picked.duration <= 0) {
+      uni.showToast({ title: '无法读取参考视频时长，请在真机相册选择 ≤15 秒视频', icon: 'none' });
+      return;
+    }
     if (picked.duration > 15) {
       uni.showToast({ title: `参考视频为 ${picked.duration} 秒，不能超过 15 秒`, icon: 'none' });
       return;
     }
     const oss = await uploadOssFile(picked.tempFilePath, 'mkt-ref-video');
     refVideoUrl.value = oss.url || '';
-    refVideoDuration.value = Math.min(15, Math.max(1, picked.duration || 10));
+    refVideoDuration.value = Math.min(15, Math.ceil(picked.duration));
     uni.showToast({ title: '参考视频上传成功', icon: 'success' });
   } finally {
     uploadingVideo.value = false;
