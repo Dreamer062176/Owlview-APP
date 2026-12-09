@@ -1,0 +1,147 @@
+# Android APK release via uni-app offline packaging (DCloud Android-SDK).
+#
+# Prerequisites (one-time, see main repo script/server docs & release checklist):
+#   1. Upload the DCloud Android offline SDK zip matching compiler 5.33 as a
+#      GitHub Release asset named android-sdk*.zip under release tag "sdk-deps".
+#   2. Secrets: ANDROID_KEYSTORE_BASE64 / ANDROID_KEYSTORE_PASSWORD /
+#      ANDROID_KEY_ALIAS / ANDROID_KEY_PASSWORD; vars: SERVER_PUBLIC_URL.
+#   3. env/.env.production VITE_UNI_APPID must be a real DCloud appid
+#      (placeholder __UNI__PLUSAPP cannot be used for offline packaging).
+#
+# iOS (deferred until Apple Developer account is ready): same pattern with
+# macos-latest runner + DCloud iOS offline SDK + xcodebuild; requires p12
+# certificate, provisioning profile and TEAM_ID secrets (release-ios.yml).
+name: Release Android APK
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+jobs:
+  resources:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install deps
+        run: pnpm install --frozen-lockfile
+
+      - name: Inject production server url
+        run: |
+          sed -i "s|VITE_SERVER_BASEURL = .*|VITE_SERVER_BASEURL = '${{ vars.SERVER_PUBLIC_URL }}'|" env/.env.production
+          sed -i "s|VITE_SERVER_BASEURL_SECONDARY = .*|VITE_SERVER_BASEURL_SECONDARY = '${{ vars.SERVER_PUBLIC_URL }}'|" env/.env.production
+
+      - name: Build app resources
+        run: pnpm build:app-android
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app-resources
+          path: dist/build/app
+          retention-days: 7
+
+  apk:
+    needs: resources
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: app-resources
+          path: www
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: android-actions/setup-android@v3
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Download DCloud Android offline SDK from sdk-deps release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download sdk-deps -R "${{ github.repository }}" -p 'android-sdk*.zip' -D sdk
+          mkdir -p sdk-dir
+          unzip -q sdk/android-sdk*.zip -d sdk-dir
+
+      - name: Integrate www resources into SDK demo project
+        run: |
+          set -e
+          APPID="$(node -e "console.log(JSON.parse(require('fs').readFileSync('www/manifest.json','utf8')).appid)")"
+          echo "APPID=$APPID" >> "$GITHUB_ENV"
+          INTEGRATE="$(find sdk-dir -maxdepth 3 -type d -name 'HBuilder-Integrate-AS' | head -1)"
+          LIBS="$(find sdk-dir -maxdepth 4 -type d -path '*SDK/libs' | head -1)"
+          test -n "$INTEGRATE" && test -n "$LIBS"
+          echo "INTEGRATE=$INTEGRATE" >> "$GITHUB_ENV"
+          ASSETS="$INTEGRATE/simpleDemo/src/main/assets"
+          mkdir -p "$ASSETS/apps/$APPID" "$ASSETS/data"
+          cp -r www "$ASSETS/apps/$APPID/www"
+          cp -f "$LIBS"/*.aar "$INTEGRATE/simpleDemo/libs/" 2>/dev/null || true
+          printf '<hbuilder>\n<apps>\n<app appid="%s" appver=""/>\n</apps>\n</hbuilder>\n' "$APPID" > "$ASSETS/data/dcloud_control.xml"
+
+      - name: Prepare signing keystore and gradle init script
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          echo "$KS_B64" | base64 -d > release.keystore
+          cat > sign.init.gradle <<'EOF'
+          allprojects {
+              afterEvaluate { p ->
+                  if (p.plugins.hasPlugin('com.android.application')) {
+                      p.android.signingConfigs.create('ciRelease') {
+                          storeFile p.file(System.getenv('KS_FILE'))
+                          storePassword System.getenv('KS_PASS')
+                          keyAlias System.getenv('KS_ALIAS')
+                          keyPassword System.getenv('KS_KEY_PASS')
+                      }
+                      p.android.buildTypes.getByName('release').signingConfig =
+                          p.android.signingConfigs.getByName('ciRelease')
+                  }
+              }
+          }
+          EOF
+
+      - name: Gradle assembleRelease
+        env:
+          KS_FILE: ${{ github.workspace }}/release.keystore
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KS_KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          cd "$INTEGRATE"
+          chmod +x gradlew
+          ./gradlew -I "${{ github.workspace }}/sign.init.gradle" :simpleDemo:assembleRelease --no-daemon
+
+      - name: Collect APK
+        run: |
+          REF="${{ github.ref_name }}"
+          mkdir -p out
+          cp "$INTEGRATE/simpleDemo/build/outputs/apk/release/"*.apk "out/owlview-marketing-${REF}.apk"
+
+      - name: Upload APK to GitHub Release (tag only)
+        if: github.event_name == 'push'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: out/*.apk
+
+      - name: Upload APK artifact (manual run)
+        if: github.event_name != 'push'
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-apk
+          path: out/*.apk
+          retention-days: 7
