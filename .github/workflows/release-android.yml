@@ -1,7 +1,7 @@
 # Android APK release via uni-app offline packaging (DCloud Android-SDK).
 #
 # Prerequisites (one-time, see main repo script/server docs & release checklist):
-#   1. Upload the DCloud Android offline SDK zip matching compiler 5.33 as a
+#   1. Upload the DCloud Android offline SDK zip matching compiler 5.39 as a
 #      GitHub Release asset named android-sdk*.zip under release tag "sdk-deps".
 #   2. Secrets: ANDROID_KEYSTORE_BASE64 / ANDROID_KEYSTORE_PASSWORD /
 #      ANDROID_KEY_ALIAS / ANDROID_KEY_PASSWORD / ANDROID_DCLOUD_APPKEY;
