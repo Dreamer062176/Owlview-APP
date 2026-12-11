@@ -61,6 +61,31 @@
             ellipsis
             placeholder="请选择创意角度（可多选）"
           />
+          <wd-select-picker
+            v-if="textModels.length > 0"
+            v-model="selectedTextModel"
+            type="radio"
+            label="脚本文本模型"
+            :columns="textModels"
+            value-key="modelKey"
+            label-key="name"
+            align-right
+            placeholder="请选择文本模型"
+          />
+          <wd-select-picker
+            v-if="videoModels.length > 0"
+            v-model="selectedVideoModel"
+            type="radio"
+            label="出片视频模型"
+            :columns="videoModels"
+            value-key="modelKey"
+            label-key="name"
+            align-right
+            placeholder="请选择视频模型"
+          />
+        </view>
+        <view v-if="textModels.length === 0 || videoModels.length === 0" class="text-[11px] text-[#d46b08]">
+          后台尚未启用{{ textModels.length === 0 ? '文本' : '' }}{{ textModels.length === 0 && videoModels.length === 0 ? '与' : '' }}{{ videoModels.length === 0 ? '视频' : '' }}模型，请联系管理员在「渠道与模型」中启用
         </view>
 
         <!-- 参考视频（可选，≤15 秒硬校验） -->
@@ -145,6 +170,7 @@ import {
   listAppPlatforms,
   listAppProducts,
   quoteAppAi,
+  type AppAiModel,
   type AppAiProject,
   type AppPlatformType
 } from '@/api/mkt';
@@ -165,6 +191,10 @@ const platforms = ref<AppPlatformType[]>([]);
 const angleOptions = ref<Array<{ key: string; name: string }>>(DEFAULT_ANGLES);
 const selectedPlatform = ref('');
 const selectedAngles = ref<string[]>(['pain', 'selling']);
+const textModels = ref<AppAiModel[]>([]);
+const videoModels = ref<AppAiModel[]>([]);
+const selectedTextModel = ref('');
+const selectedVideoModel = ref('');
 const prefillProductId = ref<number | undefined>(undefined);
 const title = ref('');
 const imageUrls = ref<string[]>([]);
@@ -192,7 +222,9 @@ const refreshQuote = async () => {
   try {
     const q = await quoteAppAi({
       angleCount: selectedAngles.value.length,
-      hasRefVideo: Boolean(refVideoUrl.value)
+      hasRefVideo: Boolean(refVideoUrl.value),
+      textModel: selectedTextModel.value || undefined,
+      videoModel: selectedVideoModel.value || undefined
     });
     if (q?.scriptPoints !== undefined) {
       estimatedScriptPoints.value = q.scriptPoints;
@@ -202,7 +234,7 @@ const refreshQuote = async () => {
   }
 };
 
-watch([selectedAngles, refVideoUrl], () => {
+watch([selectedAngles, refVideoUrl, selectedTextModel, selectedVideoModel], () => {
   void refreshQuote();
 });
 
@@ -218,6 +250,14 @@ const loadList = async () => {
     platforms.value = pltRes ?? [];
     if (optRes?.angles && optRes.angles.length > 0) {
       angleOptions.value = optRes.angles;
+    }
+    textModels.value = optRes?.textModels ?? [];
+    videoModels.value = optRes?.videoModels ?? [];
+    if (!selectedTextModel.value && textModels.value.length > 0) {
+      selectedTextModel.value = textModels.value[0].modelKey;
+    }
+    if (!selectedVideoModel.value && videoModels.value.length > 0) {
+      selectedVideoModel.value = videoModels.value[0].modelKey;
     }
     if (quotaRes) {
       availablePoints.value = quotaRes.availablePoints ?? 0;
@@ -331,7 +371,9 @@ const handleCreate = async () => {
       productImages: imageUrls.value,
       refVideo: refVideoUrl.value || undefined,
       refVideoDurationSec: refVideoUrl.value ? refVideoDuration.value : undefined,
-      description: description.value.trim() || undefined
+      description: description.value.trim() || undefined,
+      textModel: selectedTextModel.value || undefined,
+      videoModel: selectedVideoModel.value || undefined
     });
     title.value = '';
     imageUrls.value = [];
